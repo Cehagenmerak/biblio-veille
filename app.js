@@ -498,7 +498,7 @@ function vueFiche() {
     if (c.type === "select") {
       const opts =
         c.id === "cote"
-          ? COTES.filter((x) => !l.fields.public || !x.pub || x.pub === l.fields.public || x.v === v).map((x) => [x.v, `${x.v} · ${x.l}`])
+          ? COTES.filter((x) => coteConvient(x, l.fields.public) || x.v === v).map((x) => [x.v, `${x.v} · ${x.l}`])
           : (c.options || []).map((o) => [o, o]);
       if (v && !opts.some(([o]) => o === v)) opts.unshift([v, v]);
       h += `<select id="f-${c.id}" class="champ-saisie" data-c="champ" data-k="${c.id}"><option value="">— Choisir —</option>${opts
@@ -1727,17 +1727,17 @@ document.addEventListener("change", async (e) => {
     maj(E.ficheId, (l) => {
       l.fields[k] = v;
       l.src[k] = "user";
-      // La cote renseigne le public ; un public incompatible efface la cote.
+      // Une cote propre à un seul public le renseigne ; un public incompatible efface la cote.
       if (k === "cote") {
         const ct = COTES.find((x) => x.v === v);
-        if (ct && ct.pub && !l.fields.public) {
-          l.fields.public = ct.pub;
+        if (ct && ct.pubs && ct.pubs.length === 1 && !l.fields.public) {
+          l.fields.public = ct.pubs[0];
           l.src.public = "user";
         }
       }
       if (k === "public" && l.fields.cote) {
         const ct = COTES.find((x) => x.v === l.fields.cote);
-        if (ct && ct.pub && v && ct.pub !== v) l.fields.cote = "";
+        if (ct && !coteConvient(ct, v)) l.fields.cote = "";
       }
     });
     render();
@@ -1845,9 +1845,7 @@ function ajoutDepuisAdresse() {
   for (const k of ["titre", "auteur", "editeur", "prix"]) {
     if (g(k)) (l.fields[k] = g(k)), (l.src[k] = "user");
   }
-  // Public et cote proposés par l'extension, s'ils existent dans config.js.
-  if (PUBLICS.includes(g("public"))) (l.fields.public = g("public")), (l.src.public = "user");
-  if (COTES.some((c) => c.v === g("cote"))) (l.fields.cote = g("cote")), (l.src.cote = "user");
+  poserClassement(l, g("public"), g("cote"));
   let site = "";
   try {
     site = g("page") ? new URL(g("page")).hostname.replace(/^www\./, "") : "";
@@ -1862,6 +1860,14 @@ function ajoutDepuisAdresse() {
   if (ok) interrogerLot([l.id], false);
   toast(`Livre ajouté${site ? " depuis " + site : ""}`);
   return true;
+}
+
+// Public et cote proposés par l'extension, s'ils existent dans config.js. Une extension d'avant la
+// nomenclature 2027 envoie encore les anciens : ils sont convertis.
+function poserClassement(l, pub, cote) {
+  const n = versNomenclature(pub, cote);
+  if (PUBLICS.includes(n.public)) (l.fields.public = n.public), (l.src.public = "user");
+  if (COTES.some((c) => c.v === n.cote)) (l.fields.cote = n.cote), (l.src.cote = "user");
 }
 
 // ---------- Lot de livres envoyé par l'extension Firefox (une série, une liste) ----------
@@ -1902,8 +1908,7 @@ function lotDepuisAdresse() {
     for (const k of ["titre", "auteur", "editeur", "prix"]) {
       if (g(x, k)) (l.fields[k] = g(x, k)), (l.src[k] = "user");
     }
-    if (PUBLICS.includes(g(x, "public"))) (l.fields.public = g(x, "public")), (l.src.public = "user");
-    if (COTES.some((c) => c.v === g(x, "cote"))) (l.fields.cote = g(x, "cote")), (l.src.cote = "user");
+    poserClassement(l, g(x, "public"), g(x, "cote"));
     const note = [site && "Repéré sur " + site, g(x, "serie") && "série " + g(x, "serie") + (g(x, "tome") ? ", tome " + g(x, "tome") : ""),
       g(x, "parution") && "parution " + g(x, "parution"), g(lot, "rayon") && "rayon : " + g(lot, "rayon"),
       g(x, "collection") && "collection " + g(x, "collection"), g(x, "format")].filter(Boolean).join(" · ");

@@ -54,14 +54,40 @@ function libelleJour(ts) {
 }
 
 const CHAMPS = CONFIG.champs.map((c) => ({ type: "text", ...c }));
-const COTES = CONFIG.cotes.map(([v, l, pub]) => ({ v, l, pub }));
+const COTES = CONFIG.cotes.map(([v, l, pubs]) => ({ v, l, pubs }));
 const PUBLICS = (CHAMPS.find((c) => c.id === "public") || { options: [] }).options;
+
+// ---------- Nomenclature (publics et cotes) ----------
+
+// Une cote va-t-elle avec ce public ? Sans public, ou cote sans public (À déterminer) : oui.
+const coteConvient = (c, pub) => !pub || !c.pubs || c.pubs.includes(pub);
+
+// Public et cote dans la nomenclature actuelle, à partir de l'ancienne ou de l'actuelle.
+function versNomenclature(pub, cote) {
+  const [nouvelle, pubCote] = (Object.hasOwn(CONFIG.anciennesCotes, cote) && CONFIG.anciennesCotes[cote]) || [cote, ""];
+  const nouveau = (Object.hasOwn(CONFIG.anciensPublics, pub) && CONFIG.anciensPublics[pub]) || pub;
+  return { public: nouveau || pubCote, cote: nouvelle };
+}
+
+// Convertit une fiche enregistrée avant la nomenclature 2027. Rend vrai si elle a changé.
+function convertirNomenclature(l) {
+  const f = l.fields || {};
+  const avant = f.public || "", cote = f.cote || "";
+  const n = versNomenclature(avant, cote);
+  if (!n.public && CONFIG.cotesAdultesAvant.includes(cote)) n.public = "Adulte";
+  if (n.public === avant && n.cote === cote) return false;
+  if (n.public) f.public = n.public;
+  if (n.cote) f.cote = n.cote;
+  if (!avant && n.public && l.src) l.src.public = "user";
+  return true;
+}
 
 // ---------- Stockage local ----------
 
 const CLE_LIVRES = "veille-isbn:livres2";
 const CLE_ANCIENS = "veille-isbn:livres"; // format de la première version, gardé en sauvegarde
 const CLE_REGLAGES = "veille-isbn:reglages";
+const CLE_NOMENCLATURE = "veille-isbn:nomenclature"; // « 2027 » une fois les fiches converties
 
 function nouveauLivre(isbn, extra) {
   return Object.assign(
@@ -110,6 +136,13 @@ function chargerLivres() {
     livres.push(...convertirAnciens(nouveaux));
     for (const a of anciens) importes.add(a.id);
     localStorage.setItem(CLE_IMPORTES, JSON.stringify([...importes]));
+  } catch {}
+  // Une seule fois : ensuite, « R » sans public est un choix, plus un roman adulte.
+  try {
+    if (localStorage.getItem(CLE_NOMENCLATURE) !== "2027") {
+      if (livres.filter(convertirNomenclature).length) localStorage.setItem(CLE_LIVRES, JSON.stringify(livres.filter((l) => !l.draft)));
+      localStorage.setItem(CLE_NOMENCLATURE, "2027");
+    }
   } catch {}
   return livres;
 }
@@ -423,7 +456,7 @@ async function testerPmb(url) {
 
 function sousLigneMail(l) {
   const f = l.fields;
-  return [f.auteur, f.editeur, f.cote, f.motif, f.prix, f.commentaire].filter(Boolean).join(" · ");
+  return [f.auteur, f.editeur, f.cote, f.public, f.motif, f.prix, f.commentaire].filter(Boolean).join(" · ");
 }
 
 // Une ligne par livre, chaque champ précédé de son nom : l'outil d'acquisitions (veille.py)

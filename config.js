@@ -4,7 +4,7 @@
 // ils se saisissent dans Réglages et restent sur le téléphone.
 
 // Numéro de version (SemVer), le même que VERSION dans sw.js. Affiché dans Réglages.
-const VERSION_APP = "1.10.0";
+const VERSION_APP = "2.0.0";
 
 const CONFIG = {
   objetMail: "Veille acquisitions",
@@ -16,7 +16,7 @@ const CONFIG = {
   champs: [
     { id: "titre", label: "Titre", toujours: true, placeholder: "Titre du livre" },
     { id: "auteur", label: "Auteur", toujours: true, placeholder: "Nom de l'auteur" },
-    { id: "public", label: "Public", type: "select", toujours: true, options: ["Adulte", "Enfant", "Ado", "Bébé"] },
+    { id: "public", label: "Public", type: "select", toujours: true, options: ["Adulte", "Enfant", "Adolescent", "Petite enfance"] },
     { id: "cote", label: "Cote", type: "select", toujours: true },
     {
       id: "motif", label: "Motif", type: "select", toujours: true,
@@ -37,37 +37,42 @@ const CONFIG = {
   // Champs non obligatoires affichés d'office (modifiable ensuite dans Réglages, étoile).
   favorisParDefaut: ["editeur", "prix", "commentaire"],
 
-  // DEBUT cotes (généré par projets/referentiel-cotes/synchroniser.py, ne pas modifier à la main)
-  // Cotes PMB : [cote, libellé, public]. Public null = « à déterminer » (pas de filtre).
+  // DEBUT cotes (nomenclature 2027 ; à reporter dans projets/referentiel-cotes, qui régénère ce bloc)
+  // Cotes PMB : [cote, libellé, publics]. Une même cote sert à plusieurs publics : c'est le public
+  // (« Code statistique » dans PMB) qui distingue un roman ado d'un roman adulte.
+  // null = « à déterminer » (pas de filtre).
   cotes: [
-    ["R", "Roman adulte", "Adulte"],
-    ["RX", "Roman policier adulte", "Adulte"],
-    ["RSF", "Roman science-fiction adulte", "Adulte"],
-    ["RROM", "Romance et dark romance adulte", "Adulte"],
-    ["BD", "Bande dessinée adulte", "Adulte"],
-    ["ABDM", "Manga adulte", "Adulte"],
-    ["GC", "Gros caractères", "Adulte"],
-    ["DOC", "Documentaire adulte", "Adulte"],
-    ["TER", "Terroir", "Adulte"],
-    ["JR", "Roman ado", "Ado"],
-    ["JRX", "Roman policier ado", "Ado"],
-    ["JRSF", "Roman science-fiction ado", "Ado"],
-    ["JBD", "Bande dessinée ado", "Ado"],
-    ["JBDM", "Manga ado", "Ado"],
-    ["ER", "Roman enfant", "Enfant"],
-    ["ERX", "Roman policier enfant", "Enfant"],
-    ["ERSF", "Roman science-fiction enfant", "Enfant"],
-    ["EBD", "Bande dessinée enfant", "Enfant"],
-    ["EBDM", "Manga enfant", "Enfant"],
-    ["EA", "Album enfant", "Enfant"],
-    ["PL", "Première lecture", "Enfant"],
-    ["EDOC", "Documentaire enfant", "Enfant"],
-    ["E1DOC", "Premiers documentaires bébé", "Bébé"],
-    ["EABB", "Album bébé", "Bébé"],
-    ["MAN", "Manga, âge à préciser", null],
+    ["R", "Roman", ["Adulte", "Adolescent", "Enfant"]],
+    ["RX", "Roman policier", ["Adulte", "Adolescent", "Enfant"]],
+    ["RSF", "Roman science-fiction", ["Adulte", "Adolescent", "Enfant"]],
+    ["R♥", "Romance et dark romance", ["Adulte"]],
+    ["RT", "Terroir", ["Adulte"]],
+    ["GC", "Grands caractères", ["Adulte"]],
+    ["BD", "Bande dessinée", ["Adulte", "Adolescent", "Enfant"]],
+    ["MAN", "Manga", ["Adulte", "Adolescent", "Enfant"]],
+    ["DOC", "Documentaire", ["Adulte", "Adolescent", "Enfant", "Petite enfance"]],
+    ["P", "Poésie", ["Adulte", "Adolescent", "Enfant"]],
+    ["C", "Conte", ["Enfant"]],
+    ["A", "Album", ["Enfant", "Petite enfance"]],
+    ["PL", "Première lecture", ["Enfant"]],
     ["ADET", "À déterminer", null],
   ],
   // FIN cotes
+
+  // Ancienne nomenclature → nouvelle. Sert à convertir les fiches déjà sur le téléphone, et ce
+  // qu'envoie une Veilleuse pas encore à jour. L'ancienne cote portait le public : il est repris
+  // si la fiche n'en a pas (JR devient R, public Adolescent).
+  anciensPublics: { "Ado": "Adolescent", "Bébé": "Petite enfance" },
+  anciennesCotes: {
+    RROM: ["R♥", "Adulte"], ABD: ["BD", "Adulte"], ABDM: ["MAN", "Adulte"], TER: ["RT", "Adulte"],
+    JR: ["R", "Adolescent"], JRX: ["RX", "Adolescent"], JRSF: ["RSF", "Adolescent"],
+    JBD: ["BD", "Adolescent"], JBDM: ["MAN", "Adolescent"],
+    ER: ["R", "Enfant"], ERX: ["RX", "Enfant"], ERSF: ["RSF", "Enfant"],
+    EBD: ["BD", "Enfant"], EBDM: ["MAN", "Enfant"], EA: ["A", "Enfant"], EDOC: ["DOC", "Enfant"],
+    E1DOC: ["DOC", "Petite enfance"], EABB: ["A", "Petite enfance"],
+  },
+  // Cotes inchangées, mais réservées aux adultes jusqu'ici : une ancienne fiche sans public est adulte.
+  cotesAdultesAvant: ["R", "RX", "RSF", "BD", "GC", "DOC"],
 
   // Photo de couverture : réduite avant l'envoi (côté le plus long, en pixels ; qualité JPEG).
   photo: { taille: 800, qualite: 0.72 },

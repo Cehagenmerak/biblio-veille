@@ -14,6 +14,21 @@ Réglages. Chaque version publiée porte une étiquette Git `vX.Y.Z`.
 1.0.0. Les versions précédentes, numérotées v1 à v14 (v11 à v14 les 18 octobre), sont reprises
 dans cette 1.0.0 ; les anciens messages de commit gardent leurs numéros « vN ».
 
+## [2.0.0] - à publier avec Biblio' Achats (bascule PMB de janvier 2027)
+
+### Modifié
+- **Nouveaux publics** : « Bébé » devient « Petite enfance », « Ado » devient « Adolescent » (nom provisoire).
+  Adulte et Enfant ne changent pas.
+- **Nouvelles cotes, communes à tous les publics** : un roman ado ou enfant est coté R, comme un roman
+  adulte. Le public se lit dans le champ Public (« Code statistique » dans PMB) et sur le livre par la
+  couleur de la cote. RROM devient R♥, ABDM devient MAN, TER devient RT, GC s'appelle « Grands caractères »,
+  les albums sont en A, tous les documentaires en DOC. Nouvelles cotes : P (Poésie), C (Conte).
+- **Fiches converties toutes seules** à la première ouverture, envois passés compris ; le public est
+  déduit de l'ancienne cote s'il manquait (JR sans public devient R, Adolescent).
+- Ce qu'envoie une Biblio' Veilleuse pas encore à jour est converti à l'arrivée.
+- Choisir une cote ne remplit le public que si elle n'en a qu'un (GC, R♥, RT, PL, C).
+- Le tableau du mail affiche le public à côté de la cote, qui ne suffit plus à le deviner.
+
 ## [1.10.0] - 2026-11-07
 
 ### Ajouté
